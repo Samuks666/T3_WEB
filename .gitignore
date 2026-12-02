@@ -1,0 +1,14 @@
+# Dependências
+node_modules/
+
+# Variáveis de ambiente e logs
+.env
+.env.*
+*.log
+npm-debug.log*
+
+# Arquivos temporários de editor e sistema
+*.swp
+*.swo
+*~
+.DS_Store
