@@ -1,12 +1,10 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 
-// ---------- Schemas ----------
-
 const userSchema = new mongoose.Schema(
   {
     username: { type: String, required: true, unique: true, trim: true },
-    // objeto completo que o navegador devolve no pushManager.subscribe()
+    // navegador devolve esse objeto no pushManager.subscribe()
     subscription: {
       endpoint: String,
       expirationTime: Number,
@@ -30,8 +28,6 @@ const qrCodeSchema = new mongoose.Schema(
 
 const User = mongoose.model("User", userSchema);
 const QRCode = mongoose.model("QRCode", qrCodeSchema);
-
-// ---------- Conexão ----------
 
 const connectDB = async () => {
   const uri = process.env.MONGODB_URI;

@@ -1,245 +1,21 @@
 const STORAGE_USER = "biscoitos_username";
 
-// Elementos da tela
-const telaLogin = document.getElementById("tela-login");
-const telaApp = document.getElementById("tela-app");
-const formLogin = document.getElementById("form-login");
-const inputUsername = document.getElementById("input-username");
-const msgLogin = document.getElementById("msg-login");
-const nomeUsuarioEl = document.getElementById("nome-usuario");
-const btnSair = document.getElementById("btn-sair");
-
-const statusPushEl = document.getElementById("status-push");
-const btnPush = document.getElementById("btn-push");
-
-const btnCamera = document.getElementById("btn-camera");
-const msgQr = document.getElementById("msg-qr");
-const formManual = document.getElementById("form-manual");
-const inputCodigo = document.getElementById("input-codigo");
-const listaQrcodesEl = document.getElementById("lista-qrcodes");
-const totalQrcodesEl = document.getElementById("total-qrcodes");
-
 let usuarioAtual = null;
-let scanner = null;
+let swRegistration = null;
+let html5QrCode = null;
 let cameraAberta = false;
-let enviandoCodigo = false;
+let deferredPrompt = null;
 
-// ---------- Helpers ----------
-
-const mostrarMensagem = (el, texto, tipo = "info") => {
+function mostrarMsg(id, texto, tipo) {
+  const el = document.getElementById(id);
   el.textContent = texto;
-  el.className = `mensagem ${tipo}`;
-};
+  el.className = texto ? `msg ${tipo}` : "msg oculto";
+}
 
-const limparMensagem = (el) => {
-  el.textContent = "";
-  el.className = "mensagem oculto";
-};
+// ---------- Conta ----------
 
-// Converte a chave pública VAPID (base64url) para Uint8Array
-const urlBase64ToUint8Array = (base64String) => {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(base64);
-  const output = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) {
-    output[i] = raw.charCodeAt(i);
-  }
-  return output;
-};
-
-// ---------- Service Worker & Push ----------
-
-const registrarServiceWorker = async () => {
-  if (!("serviceWorker" in navigator)) return null;
-  try {
-    return await navigator.serviceWorker.register("/worker.js");
-  } catch (err) {
-    console.error("Erro ao registrar Service Worker:", err);
-    return null;
-  }
-};
-
-const atualizarStatusPush = (texto, ativado = false) => {
-  statusPushEl.textContent = texto;
-  btnPush.textContent = ativado ? "Atualizar assinatura push" : "Ativar notificações";
-};
-
-const ativarNotificacoes = async (silencioso = false) => {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    atualizarStatusPush("Seu navegador não suporta notificações push.");
-    btnPush.disabled = true;
-    return;
-  }
-
-  try {
-    let permissao = Notification.permission;
-    if (permissao !== "granted") {
-      if (silencioso) return;
-      permissao = await Notification.requestPermission();
-    }
-
-    if (permissao !== "granted") {
-      atualizarStatusPush("Permissão de notificações negada no navegador.");
-      return;
-    }
-
-    const resKey = await fetch("/api/vapid-public-key");
-    const { publicKey, erro } = await resKey.json();
-    if (!resKey.ok) throw new Error(erro || "Erro ao obter chave VAPID.");
-
-    const registration = await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
-
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-      });
-    }
-
-    const resSub = await fetch("/api/subscribe", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: usuarioAtual, subscription }),
-    });
-
-    const dados = await resSub.json();
-    if (!resSub.ok) throw new Error(dados.erro || "Erro ao registrar notificações.");
-
-    atualizarStatusPush("Notificações ativadas para este dispositivo!", true);
-  } catch (err) {
-    console.error("Erro nas notificações push:", err);
-    if (!silencioso) {
-      atualizarStatusPush(`Não foi possível ativar: ${err.message}`);
-    }
-  }
-};
-
-// ---------- QR Codes ----------
-
-const carregarQRCodes = async () => {
-  if (!usuarioAtual) return;
-
-  try {
-    const res = await fetch(`/api/qrcodes/${encodeURIComponent(usuarioAtual)}`);
-    const codigos = await res.json();
-
-    totalQrcodesEl.textContent = codigos.length;
-    listaQrcodesEl.innerHTML = "";
-
-    if (codigos.length === 0) {
-      const li = document.createElement("li");
-      li.textContent = "Nenhum QR Code cadastrado ainda.";
-      listaQrcodesEl.appendChild(li);
-      return;
-    }
-
-    codigos.forEach((item) => {
-      const li = document.createElement("li");
-
-      const spanCodigo = document.createElement("span");
-      spanCodigo.className = "codigo";
-      spanCodigo.textContent = item.code;
-
-      const spanData = document.createElement("span");
-      spanData.className = "data";
-      spanData.textContent = item.claimedAt
-        ? new Date(item.claimedAt).toLocaleString("pt-BR")
-        : "";
-
-      li.appendChild(spanCodigo);
-      li.appendChild(spanData);
-      listaQrcodesEl.appendChild(li);
-    });
-  } catch (err) {
-    console.error("Erro ao carregar QR Codes:", err);
-  }
-};
-
-const enviarQRCode = async (code) => {
-  if (!usuarioAtual || !code || enviandoCodigo) return;
-  enviandoCodigo = true;
-
-  try {
-    const res = await fetch("/api/qrcodes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: usuarioAtual, code: code.trim() }),
-    });
-
-    const dados = await res.json();
-    if (!res.ok) {
-      mostrarMensagem(msgQr, dados.erro || "Erro ao cadastrar QR Code.", "erro");
-      return;
-    }
-
-    mostrarMensagem(msgQr, `${dados.mensagem} (${dados.qrcode.code})`, "ok");
-    await carregarQRCodes();
-  } catch (err) {
-    mostrarMensagem(msgQr, "Falha de conexão com o servidor.", "erro");
-  } finally {
-    enviandoCodigo = false;
-  }
-};
-
-// ---------- Leitor de Câmera (html5-qrcode) ----------
-
-const fecharCamera = async () => {
-  if (scanner && cameraAberta) {
-    try {
-      await scanner.stop();
-      scanner.clear();
-    } catch (err) {
-      console.error("Erro ao parar câmera:", err);
-    }
-  }
-  cameraAberta = false;
-  btnCamera.textContent = "Abrir câmera para ler QR Code";
-};
-
-const abrirCamera = async () => {
-  if (typeof Html5Qrcode === "undefined") {
-    mostrarMensagem(msgQr, "Biblioteca html5-qrcode não carregada.", "erro");
-    return;
-  }
-
-  limparMensagem(msgQr);
-  scanner = new Html5Qrcode("leitor");
-
-  const config = { fps: 10, qrbox: { width: 240, height: 240 } };
-
-  const aoLer = async (textoDecodificado) => {
-    await fecharCamera();
-    await enviarQRCode(textoDecodificado);
-  };
-
-  try {
-    // Tenta abrir a câmera traseira (padrão no celular)
-    await scanner.start({ facingMode: "environment" }, config, aoLer);
-    cameraAberta = true;
-    btnCamera.textContent = "Fechar câmera";
-  } catch {
-    // Fallback para primeira câmera disponível (ex: webcam de notebook)
-    try {
-      const cameras = await Html5Qrcode.getCameras();
-      if (!cameras.length) {
-        mostrarMensagem(msgQr, "Nenhuma câmera encontrada neste dispositivo.", "erro");
-        return;
-      }
-      await scanner.start(cameras[0].id, config, aoLer);
-      cameraAberta = true;
-      btnCamera.textContent = "Fechar câmera";
-    } catch (err) {
-      mostrarMensagem(msgQr, `Erro ao abrir a câmera: ${err.message || err}`, "erro");
-    }
-  }
-};
-
-// ---------- Autenticação ----------
-
-const entrar = async (username) => {
-  limparMensagem(msgLogin);
+async function entrar(username) {
+  mostrarMsg("msg-login", "", "");
 
   try {
     const res = await fetch("/api/login", {
@@ -247,72 +23,225 @@ const entrar = async (username) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username }),
     });
-
     const dados = await res.json();
+
     if (!res.ok) {
-      mostrarMensagem(msgLogin, dados.erro || "Erro ao entrar.", "erro");
+      mostrarMsg("msg-login", dados.erro || "Erro ao entrar.", "erro");
       return;
     }
 
     usuarioAtual = dados.username;
     localStorage.setItem(STORAGE_USER, usuarioAtual);
-    nomeUsuarioEl.textContent = usuarioAtual;
 
-    telaLogin.classList.add("oculto");
-    telaApp.classList.remove("oculto");
-    limparMensagem(msgQr);
+    document.getElementById("nome-usuario").textContent = usuarioAtual;
+    document.getElementById("tela-login").classList.add("oculto");
+    document.getElementById("tela-app").classList.remove("oculto");
+    mostrarMsg("msg-qr", "", "");
 
     await carregarQRCodes();
 
-    if ("Notification" in window && Notification.permission === "granted") {
-      await ativarNotificacoes(true);
-    } else {
-      atualizarStatusPush("Ative as notificações para ser avisado caso seja sorteado.", false);
+    if (swRegistration) {
+      try {
+        const status = await usaPush(usuarioAtual, swRegistration, true);
+        document.getElementById("status-push").textContent = status.mensagem;
+      } catch (err) {
+        console.error("Erro ao verificar push:", err);
+      }
     }
   } catch {
-    mostrarMensagem(msgLogin, "Não foi possível conectar ao servidor.", "erro");
+    mostrarMsg("msg-login", "Erro de conexão com o servidor.", "erro");
   }
-};
+}
 
-const sair = async () => {
+async function sair() {
   await fecharCamera();
   usuarioAtual = null;
   localStorage.removeItem(STORAGE_USER);
-  telaApp.classList.add("oculto");
-  telaLogin.classList.remove("oculto");
-  inputUsername.value = "";
-};
 
-// ---------- Eventos ----------
+  document.getElementById("tela-app").classList.add("oculto");
+  document.getElementById("tela-login").classList.remove("oculto");
+  document.getElementById("input-username").value = "";
+}
 
-formLogin.addEventListener("submit", (e) => {
-  e.preventDefault();
-  entrar(inputUsername.value.trim());
+// ---------- Notificações Push ----------
+
+async function ativarNotificacoes() {
+  const statusEl = document.getElementById("status-push");
+
+  try {
+    if (!swRegistration) {
+      swRegistration = await navigator.serviceWorker.ready;
+    }
+    const resultado = await usaPush(usuarioAtual, swRegistration, false);
+    statusEl.textContent = resultado.mensagem;
+  } catch (err) {
+    statusEl.textContent = `Erro ao ativar notificações: ${err.message}`;
+  }
+}
+
+// ---------- Leitura e Cadastro de QR Codes ----------
+
+async function abrirCamera() {
+  if (cameraAberta) {
+    await fecharCamera();
+    return;
+  }
+
+  if (typeof Html5Qrcode === "undefined") {
+    mostrarMsg("msg-qr", "Biblioteca html5-qrcode não carregada.", "erro");
+    return;
+  }
+
+  mostrarMsg("msg-qr", "", "");
+  html5QrCode = new Html5Qrcode("leitor");
+  const config = { fps: 10, qrbox: 220 };
+
+  const onScanSuccess = async (decodedText) => {
+    await fecharCamera();
+    await enviarQRCode(decodedText);
+  };
+
+  try {
+    await html5QrCode.start(
+      { facingMode: "environment" },
+      config,
+      onScanSuccess,
+    );
+    cameraAberta = true;
+    document.getElementById("btn-camera").textContent = "Fechar câmera";
+  } catch {
+    try {
+      const cameras = await Html5Qrcode.getCameras();
+      if (!cameras.length) {
+        mostrarMsg("msg-qr", "Nenhuma câmera encontrada.", "erro");
+        return;
+      }
+      await html5QrCode.start(cameras[0].id, config, onScanSuccess);
+      cameraAberta = true;
+      document.getElementById("btn-camera").textContent = "Fechar câmera";
+    } catch (err) {
+      mostrarMsg(
+        "msg-qr",
+        `Erro ao abrir câmera: ${err.message || err}`,
+        "erro",
+      );
+    }
+  }
+}
+
+async function fecharCamera() {
+  if (html5QrCode && cameraAberta) {
+    try {
+      await html5QrCode.stop();
+      html5QrCode.clear();
+    } catch (err) {
+      console.error("Erro ao fechar câmera:", err);
+    }
+  }
+  cameraAberta = false;
+  document.getElementById("btn-camera").textContent =
+    "Ler QR Code com a câmera";
+}
+
+async function enviarQRCode(code) {
+  const codigoLimpo = (code || "").trim();
+  if (!usuarioAtual || !codigoLimpo) return;
+
+  try {
+    const res = await fetch("/api/qrcodes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: usuarioAtual, code: codigoLimpo }),
+    });
+    const dados = await res.json();
+
+    if (!res.ok) {
+      mostrarMsg("msg-qr", dados.erro || "Erro ao cadastrar QR Code.", "erro");
+      return;
+    }
+
+    mostrarMsg("msg-qr", `${dados.mensagem} (${dados.qrcode.code})`, "ok");
+    await carregarQRCodes();
+  } catch {
+    mostrarMsg("msg-qr", "Falha de conexão com o servidor.", "erro");
+  }
+}
+
+async function carregarQRCodes() {
+  if (!usuarioAtual) return;
+
+  try {
+    const res = await fetch(`/api/qrcodes/${encodeURIComponent(usuarioAtual)}`);
+    const codigos = await res.json();
+
+    document.getElementById("total-qrcodes").textContent = codigos.length;
+    const lista = document.getElementById("lista-qrcodes");
+    lista.innerHTML = "";
+
+    if (codigos.length === 0) {
+      const li = document.createElement("li");
+      li.textContent = "Nenhum QR Code cadastrado ainda.";
+      lista.appendChild(li);
+      return;
+    }
+
+    codigos.forEach((item) => {
+      const li = document.createElement("li");
+      const data = item.claimedAt
+        ? new Date(item.claimedAt).toLocaleString("pt-BR")
+        : "";
+      li.textContent = data ? `${item.code} — ${data}` : item.code;
+      lista.appendChild(li);
+    });
+  } catch (err) {
+    console.error("Erro ao carregar QR Codes:", err);
+  }
+}
+
+// ---------- Instalação do PWA ----------
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredPrompt = event;
+  document.getElementById("btn-instalar").classList.remove("oculto");
 });
 
-btnSair.addEventListener("click", sair);
+async function instalarApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById("btn-instalar").classList.add("oculto");
+}
 
-btnPush.addEventListener("click", () => ativarNotificacoes(false));
+// ---------- Inicialização ----------
 
-btnCamera.addEventListener("click", () => {
-  if (cameraAberta) {
-    fecharCamera();
-  } else {
-    abrirCamera();
+document.addEventListener("DOMContentLoaded", async () => {
+  if ("serviceWorker" in navigator) {
+    try {
+      await navigator.serviceWorker.register("./service-worker.js");
+      swRegistration = await navigator.serviceWorker.ready;
+    } catch (err) {
+      console.error("Erro ao registrar Service Worker:", err);
+    }
+  }
+
+  document.getElementById("form-login").addEventListener("submit", (e) => {
+    e.preventDefault();
+    entrar(document.getElementById("input-username").value.trim());
+  });
+
+  document
+    .getElementById("form-manual")
+    .addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("input-codigo");
+      await enviarQRCode(input.value.trim());
+      input.value = "";
+    });
+
+  const salvo = localStorage.getItem(STORAGE_USER);
+  if (salvo) {
+    entrar(salvo);
   }
 });
-
-formManual.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const code = inputCodigo.value.trim();
-  if (!code) return;
-  await enviarQRCode(code);
-  inputCodigo.value = "";
-});
-
-// Inicialização
-registrarServiceWorker();
-const salvo = localStorage.getItem(STORAGE_USER);
-if (salvo) {
-  entrar(salvo);
-}

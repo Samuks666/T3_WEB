@@ -9,271 +9,110 @@
     <link rel="icon" href="/icon-192.png" />
     <title>Promoção Biscoitos X</title>
     <style>
-      * {
-        box-sizing: border-box;
-      }
-
+      * { box-sizing: border-box; }
       body {
-        margin: 0;
-        font-family: system-ui, -apple-system, sans-serif;
-        background: #fff8f0;
-        color: #292524;
-        line-height: 1.4;
-      }
-
-      .container {
-        max-width: 480px;
+        font-family: Arial, sans-serif;
+        max-width: 460px;
         margin: 0 auto;
         padding: 16px;
+        background: #fff8f0;
+        color: #222;
       }
-
-      header {
-        text-align: center;
-        margin-bottom: 16px;
-      }
-
-      header h1 {
-        margin: 0 0 4px;
-        font-size: 1.5rem;
-        color: #b45309;
-      }
-
-      header p {
-        margin: 0;
-        font-size: 0.9rem;
-        color: #78716c;
-      }
-
-      .card {
-        background: #ffffff;
+      h1 { margin: 0 0 4px; color: #b45309; font-size: 1.5rem; text-align: center; }
+      h2 { margin: 0 0 10px; color: #92400e; font-size: 1.1rem; }
+      .subtitulo { margin: 0 0 16px; text-align: center; color: #666; font-size: 0.9rem; }
+      .bloco {
+        background: #fff;
         border: 1px solid #fed7aa;
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 14px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-      }
-
-      .card h2 {
-        margin: 0 0 10px;
-        font-size: 1.05rem;
-        color: #92400e;
-      }
-
-      .topo-usuario {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-      }
-
-      input[type="text"] {
-        width: 100%;
-        padding: 10px 12px;
-        border: 1px solid #d6d3d1;
         border-radius: 8px;
-        font-size: 1rem;
-        margin-bottom: 10px;
+        padding: 14px;
+        margin-bottom: 12px;
       }
-
+      .linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 1rem;
+      }
       button {
         padding: 10px 14px;
         border: none;
-        border-radius: 8px;
-        font-size: 0.95rem;
-        font-weight: 600;
-        cursor: pointer;
-        background: #d97706;
-        color: #ffffff;
-      }
-
-      button:hover {
-        background: #b45309;
-      }
-
-      button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-
-      button.secundario {
-        background: #e7e5e4;
-        color: #292524;
-      }
-
-      button.secundario:hover {
-        background: #d6d3d1;
-      }
-
-      .full {
-        width: 100%;
-      }
-
-      .oculto {
-        display: none;
-      }
-
-      .mensagem {
-        margin-top: 10px;
-        padding: 10px 12px;
-        border-radius: 8px;
-        font-size: 0.9rem;
-      }
-
-      .mensagem.ok {
-        background: #dcfce7;
-        color: #166534;
-      }
-
-      .mensagem.erro {
-        background: #fee2e2;
-        color: #991b1b;
-      }
-
-      .mensagem.info {
-        background: #fef3c7;
-        color: #92400e;
-      }
-
-      #leitor {
-        width: 100%;
-        margin-top: 12px;
-        border-radius: 8px;
-        overflow: hidden;
-      }
-
-      .lista-qrcodes {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-      }
-
-      .lista-qrcodes li {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 0;
-        border-bottom: 1px solid #f5f5f4;
-        font-size: 0.95rem;
-      }
-
-      .lista-qrcodes li:last-child {
-        border-bottom: none;
-      }
-
-      .codigo {
-        font-family: monospace;
-        font-weight: 700;
-        font-size: 1rem;
-        background: #fef3c7;
-        color: #92400e;
-        padding: 3px 8px;
         border-radius: 6px;
-      }
-
-      .data {
-        font-size: 0.8rem;
-        color: #78716c;
-      }
-
-      .status-push {
-        font-size: 0.9rem;
-        margin: 0 0 10px;
-        color: #57534e;
-      }
-
-      details {
-        margin-top: 12px;
-        font-size: 0.9rem;
-        color: #78716c;
-      }
-
-      details summary {
+        background: #d97706;
+        color: #fff;
+        font-size: 0.95rem;
+        font-weight: bold;
         cursor: pointer;
-        margin-bottom: 8px;
       }
-
-      .linha-manual {
-        display: flex;
-        gap: 8px;
-      }
-
-      .linha-manual input {
-        margin-bottom: 0;
-      }
+      button.secundario { background: #e5e5e5; color: #222; }
+      .cheio { width: 100%; margin-top: 8px; }
+      .oculto { display: none; }
+      .msg { margin-top: 10px; padding: 8px 10px; border-radius: 6px; font-size: 0.9rem; }
+      .msg.ok { background: #dcfce7; color: #166534; }
+      .msg.erro { background: #fee2e2; color: #991b1b; }
+      #leitor { width: 100%; margin-top: 10px; }
+      #lista-qrcodes { padding-left: 18px; margin: 0; }
+      #lista-qrcodes li { margin: 6px 0; font-family: monospace; }
     </style>
   </head>
   <body>
-    <div class="container">
-      <header>
-        <h1>Promoção Biscoitos X</h1>
-        <p>Leia os QR Codes das embalagens e concorra a prêmios</p>
-      </header>
+    <header>
+      <h1>Promoção Biscoitos X</h1>
+      <p class="subtitulo">Cadastre os QR Codes das embalagens e concorra a prêmios</p>
+      <button id="btn-instalar" class="secundario cheio oculto" onclick="instalarApp()">
+        Instalar aplicativo
+      </button>
+    </header>
 
-      <!-- Tela de identificação -->
-      <section id="tela-login" class="card">
-        <h2>Identifique-se</h2>
-        <form id="form-login">
-          <input
-            type="text"
-            id="input-username"
-            placeholder="Digite seu nome de usuário"
-            autocomplete="username"
-            required
-          />
-          <button type="submit" class="full">Entrar</button>
-        </form>
-        <div id="msg-login" class="mensagem oculto"></div>
+    <!-- Identificação -->
+    <section id="tela-login" class="bloco">
+      <h2>Entrar na conta</h2>
+      <form id="form-login">
+        <input type="text" id="input-username" placeholder="Seu nome de usuário" required />
+        <button type="submit" class="cheio">Entrar</button>
+      </form>
+      <div id="msg-login" class="msg oculto"></div>
+    </section>
+
+    <!-- Área principal -->
+    <main id="tela-app" class="oculto">
+      <section class="bloco linha">
+        <span>Conta: <strong id="nome-usuario"></strong></span>
+        <button type="button" class="secundario" onclick="sair()">Sair</button>
       </section>
 
-      <!-- Tela principal -->
-      <main id="tela-app" class="oculto">
-        <section class="card topo-usuario">
-          <div>
-            Conta: <strong id="nome-usuario"></strong>
-          </div>
-          <button id="btn-sair" type="button" class="secundario">Sair</button>
-        </section>
+      <section class="bloco">
+        <h2>Notificações Push</h2>
+        <p id="status-push">Ative as notificações para receber o aviso do sorteio.</p>
+        <button type="button" class="cheio" onclick="ativarNotificacoes()">
+          Ativar notificações
+        </button>
+      </section>
 
-        <section class="card">
-          <h2>Notificações do Sorteio</h2>
-          <p id="status-push" class="status-push">
-            Ative as notificações para ser avisado caso seja sorteado.
-          </p>
-          <button id="btn-push" type="button" class="full">
-            Ativar notificações
-          </button>
-        </section>
+      <section class="bloco">
+        <h2>Cadastrar QR Code</h2>
+        <button id="btn-camera" type="button" class="cheio" onclick="abrirCamera()">
+          Ler QR Code com a câmera
+        </button>
+        <div id="leitor"></div>
 
-        <section class="card">
-          <h2>Cadastrar QR Code</h2>
-          <button id="btn-camera" type="button" class="full">
-            Abrir câmera para ler QR Code
-          </button>
-          <div id="leitor"></div>
-          <div id="msg-qr" class="mensagem oculto"></div>
+        <form id="form-manual" class="linha" style="margin-top: 10px">
+          <input type="text" id="input-codigo" placeholder="Ou digite o código" required />
+          <button type="submit">Enviar</button>
+        </form>
+        <div id="msg-qr" class="msg oculto"></div>
+      </section>
 
-          <details>
-            <summary>Ou digitar código manualmente</summary>
-            <form id="form-manual" class="linha-manual">
-              <input
-                type="text"
-                id="input-codigo"
-                placeholder="Ex: A1B2C3D4"
-                required
-              />
-              <button type="submit">Enviar</button>
-            </form>
-          </details>
-        </section>
-
-        <section class="card">
-          <h2>Meus QR Codes (<span id="total-qrcodes">0</span>)</h2>
-          <ul id="lista-qrcodes" class="lista-qrcodes"></ul>
-        </section>
-      </main>
-    </div>
+      <section class="bloco">
+        <h2>Meus QR Codes (<span id="total-qrcodes">0</span>)</h2>
+        <ul id="lista-qrcodes"></ul>
+      </section>
+    </main>
 
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="/push.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

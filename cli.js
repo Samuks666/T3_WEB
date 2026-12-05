@@ -48,7 +48,7 @@ const main = async () => {
 
     const payload = JSON.stringify({
       title: "Promoção Biscoitos X",
-      body: mensagem,
+      message: mensagem,
       code,
     });
 

@@ -12,7 +12,9 @@ app.use(express.static("./public"));
 // Chave pública VAPID para o cliente assinar notificações push
 app.get("/api/vapid-public-key", (req, res) => {
   if (!process.env.VAPID_PUBLIC) {
-    return res.status(500).json({ erro: "VAPID_PUBLIC não configurada no servidor." });
+    return res
+      .status(500)
+      .json({ erro: "VAPID_PUBLIC não configurada no servidor." });
   }
   res.json({ publicKey: process.env.VAPID_PUBLIC });
 });
@@ -48,7 +50,9 @@ app.post("/api/subscribe", async (req, res) => {
     const { subscription } = req.body;
 
     if (!username || !subscription || !subscription.endpoint) {
-      return res.status(400).json({ erro: "Usuário e assinatura push são obrigatórios." });
+      return res
+        .status(400)
+        .json({ erro: "Usuário e assinatura push são obrigatórios." });
     }
 
     await User.findOneAndUpdate(
@@ -68,7 +72,9 @@ app.post("/api/subscribe", async (req, res) => {
 app.get("/api/qrcodes/:username", async (req, res) => {
   try {
     const username = req.params.username.trim();
-    const codigos = await QRCode.find({ owner: username }).sort({ claimedAt: -1 });
+    const codigos = await QRCode.find({ owner: username }).sort({
+      claimedAt: -1,
+    });
     res.json(codigos);
   } catch (err) {
     console.error("[servidor] erro ao listar qrcodes:", err);
@@ -83,40 +89,45 @@ app.post("/api/qrcodes", async (req, res) => {
     const code = (req.body.code || "").trim();
 
     if (!username || !code) {
-      return res.status(400).json({ erro: "Usuário e código QR são obrigatórios." });
+      return res
+        .status(400)
+        .json({ erro: "Usuário e código QR são obrigatórios." });
     }
 
     const user = await User.findOne({ username });
     if (!user) {
-      return res.status(404).json({ erro: "Cliente não encontrado. Faça login novamente." });
+      return res
+        .status(404)
+        .json({ erro: "Cliente não encontrado. Faça login novamente." });
     }
 
-    const qr = await QRCode.findOne({ code });
-    if (!qr) {
-      return res.status(404).json({ erro: "QR Code inválido ou não encontrado na promoção." });
-    }
+    let qr = await QRCode.findOne({ code });
 
-    if (qr.owner === username) {
+    if (qr && qr.owner === username) {
       return res.status(409).json({ erro: "Você já cadastrou este QR Code." });
     }
 
-    if (qr.owner) {
-      return res.status(409).json({ erro: "Este QR Code já foi cadastrado por outro cliente." });
+    if (qr && qr.owner) {
+      return res
+        .status(409)
+        .json({ erro: "Este QR Code já foi cadastrado por outro cliente." });
     }
 
-    const atualizado = await QRCode.findOneAndUpdate(
-      { code, owner: null },
-      { owner: username, claimedAt: new Date() },
-      { returnDocument: "after" },
-    );
-
-    if (!atualizado) {
-      return res.status(409).json({ erro: "Este QR Code acabou de ser utilizado." });
+    if (qr) {
+      qr.owner = username;
+      qr.claimedAt = new Date();
+      await qr.save();
+    } else {
+      qr = await QRCode.create({
+        code,
+        owner: username,
+        claimedAt: new Date(),
+      });
     }
 
     res.status(201).json({
       mensagem: "QR Code cadastrado com sucesso!",
-      qrcode: atualizado,
+      qrcode: qr,
     });
   } catch (err) {
     console.error("[servidor] erro ao cadastrar qrcode:", err);
