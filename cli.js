@@ -18,7 +18,7 @@ const main = async () => {
   }
 
   webpush.setVapidDetails(
-    "mailto:promocao@biscoitosx.com",
+    "mailto:promocao@gitcookies.com",
     process.env.VAPID_PUBLIC,
     process.env.VAPID_PRIVATE,
   );
@@ -47,7 +47,7 @@ const main = async () => {
     }
 
     const payload = JSON.stringify({
-      title: "Promoção Biscoitos X",
+      title: "Promoção GitCookies",
       message: mensagem,
       code,
     });

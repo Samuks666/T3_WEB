@@ -1,7 +1,7 @@
 {
-  "name": "Promoção Biscoitos X",
-  "short_name": "Biscoitos X",
-  "description": "Cadastre QR Codes das embalagens dos Biscoitos X e concorra a prêmios.",
+  "name": "Promoção GitCookies",
+  "short_name": "GitCookies",
+  "description": "Cadastre QR Codes das embalagens GitCookies e concorra a prêmios.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fff8f0",

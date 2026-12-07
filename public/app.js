@@ -1,4 +1,4 @@
-const STORAGE_USER = "biscoitos_username";
+const STORAGE_USER = "gitcookies_username";
 
 let usuarioAtual = null;
 let swRegistration = null;

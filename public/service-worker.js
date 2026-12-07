@@ -21,7 +21,7 @@ self.addEventListener("push", (event) => {
   }
 
   // garantir um conteudo na mensagem
-  const title = data.title || "Promoção Biscoitos X";
+  const title = data.title || "Promoção GitCookies";
   const message =
     data.message || data.body || "Você recebeu uma nova mensagem!";
 
