@@ -3,115 +3,304 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#d97706" />
+    <meta name="theme-color" content="#0F0F0F" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" href="/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Special+Elite&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
     <title>Promoção GitCookies</title>
-    <style>
-      * { box-sizing: border-box; }
-      body {
-        font-family: Arial, sans-serif;
-        max-width: 460px;
-        margin: 0 auto;
-        padding: 16px;
-        background: #fff8f0;
-        color: #222;
-      }
-      h1 { margin: 0 0 4px; color: #b45309; font-size: 1.5rem; text-align: center; }
-      h2 { margin: 0 0 10px; color: #92400e; font-size: 1.1rem; }
-      .subtitulo { margin: 0 0 16px; text-align: center; color: #666; font-size: 0.9rem; }
-      .bloco {
-        background: #fff;
-        border: 1px solid #fed7aa;
-        border-radius: 8px;
-        padding: 14px;
-        margin-bottom: 12px;
-      }
-      .linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-      input {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid #ccc;
-        border-radius: 6px;
-        font-size: 1rem;
-      }
-      button {
-        padding: 10px 14px;
-        border: none;
-        border-radius: 6px;
-        background: #d97706;
-        color: #fff;
-        font-size: 0.95rem;
-        font-weight: bold;
-        cursor: pointer;
-      }
-      button.secundario { background: #e5e5e5; color: #222; }
-      .cheio { width: 100%; margin-top: 8px; }
-      .oculto { display: none; }
-      .msg { margin-top: 10px; padding: 8px 10px; border-radius: 6px; font-size: 0.9rem; }
-      .msg.ok { background: #dcfce7; color: #166534; }
-      .msg.erro { background: #fee2e2; color: #991b1b; }
-      #leitor { width: 100%; margin-top: 10px; }
-      #lista-qrcodes { padding-left: 18px; margin: 0; }
-      #lista-qrcodes li { margin: 6px 0; font-family: monospace; }
-    </style>
   </head>
   <body>
-    <header>
-      <h1>Promoção GitCookies</h1>
-      <p class="subtitulo">Cadastre os QR Codes das embalagens e concorra a prêmios</p>
-      <button id="btn-instalar" class="secundario cheio oculto" onclick="instalarApp()">
-        Instalar aplicativo
-      </button>
-    </header>
+    <!-- Camadas atmosféricas Noir Detetive -->
+    <div class="noir-backdrop" aria-hidden="true">
+      <div class="noir-spotlight"></div>
+      <div class="noir-blinds"></div>
+      <div class="noir-rain"></div>
+      <div class="noir-rain noir-rain--slow"></div>
+      <div class="noir-grain"></div>
+      <div class="noir-vignette"></div>
+    </div>
 
-    <!-- Identificação -->
-    <section id="tela-login" class="bloco">
-      <h2>Entrar na conta</h2>
-      <form id="form-login">
-        <input type="text" id="input-username" placeholder="Seu nome de usuário" required />
-        <button type="submit" class="cheio">Entrar</button>
-      </form>
-      <div id="msg-login" class="msg oculto"></div>
-    </section>
+    <div class="page-shell">
+      <header class="hero">
+        <div>
+          <span class="hero-kicker">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            Arquivo Promocional // Caso GitCookies
+          </span>
+          <h1>Promoção <span class="accent-word">GitCookies</span></h1>
+          <p class="subtitulo">
+            <span class="typewriter-line"
+              >Cadastre os QR Codes das embalagens e concorra a prêmios.</span
+            >
+          </p>
+        </div>
 
-    <!-- Área principal -->
-    <main id="tela-app" class="oculto">
-      <section class="bloco linha">
-        <span>Conta: <strong id="nome-usuario"></strong></span>
-        <button type="button" class="secundario" onclick="sair()">Sair</button>
+        <div class="hero-aside">
+          <div class="dossier-stamp">
+            <strong>SISTEMA PWA ATIVO</strong>
+            Leitura por câmera e avisos push
+          </div>
+          <button
+            id="btn-instalar"
+            type="button"
+            class="secundario cheio oculto"
+            onclick="instalarApp()"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Instalar aplicativo
+          </button>
+        </div>
+      </header>
+
+      <!-- Identificação -->
+      <section id="tela-login" class="login-grid">
+        <div class="bloco">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              Identificação da Conta
+            </h2>
+            <span class="card-tag">Acesso</span>
+          </div>
+
+          <form id="form-login">
+            <div class="field-group">
+              <label for="input-username" class="field-label"
+                >Nome de usuário</label
+              >
+              <input
+                type="text"
+                id="input-username"
+                placeholder="Digite seu nome de usuário"
+                autocomplete="username"
+                required
+              />
+            </div>
+            <button type="submit" class="cheio">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <polyline points="10 17 15 12 10 7" />
+                <line x1="15" y1="12" x2="3" y2="12" />
+              </svg>
+              Entrar na conta
+            </button>
+          </form>
+          <div id="msg-login" class="msg oculto" role="status"></div>
+        </div>
+
+        <aside class="bloco login-brief">
+          <div>
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                  />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                Como participar
+              </h2>
+              <span class="card-tag">03 Etapas</span>
+            </div>
+            <ol class="brief-steps">
+              <li>
+                <span class="brief-num">01</span>
+                <span>Informe sua conta para vincular seus códigos exclusivos.</span>
+              </li>
+              <li>
+                <span class="brief-num">02</span>
+                <span>Escaneie o QR Code da embalagem usando a câmera do aparelho.</span>
+              </li>
+              <li>
+                <span class="brief-num">03</span>
+                <span>Ative as notificações push para saber se foi sorteado.</span>
+              </li>
+            </ol>
+          </div>
+        </aside>
       </section>
 
-      <section class="bloco">
-        <h2>Notificações Push</h2>
-        <p id="status-push">Ative as notificações para receber o aviso do sorteio.</p>
-        <button type="button" class="cheio" onclick="ativarNotificacoes()">
-          Ativar notificações
-        </button>
-      </section>
+      <!-- Área principal -->
+      <main id="tela-app" class="oculto">
+        <section class="bloco app-topbar">
+          <div class="agent-badge">
+            <span class="agent-avatar" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <div class="agent-meta">
+              <span class="agent-label">Conta conectada</span>
+              <strong id="nome-usuario"></strong>
+            </div>
+          </div>
+          <button type="button" class="secundario" onclick="sair()">
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            Sair
+          </button>
+        </section>
 
-      <section class="bloco">
-        <h2>Cadastrar QR Code</h2>
-        <button id="btn-camera" type="button" class="cheio" onclick="abrirCamera()">
-          Ler QR Code com a câmera
-        </button>
-        <div id="leitor"></div>
+        <div class="app-grid">
+          <!-- Coluna Principal -->
+          <div class="app-col">
+            <section class="bloco">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                    <path d="M14 14h3v3h-3z" />
+                    <path d="M17 17h4v4h-4z" />
+                    <path d="M21 14h-1" />
+                    <path d="M14 21v-1" />
+                  </svg>
+                  Cadastrar QR Code
+                </h2>
+                <span class="card-tag">Scanner</span>
+              </div>
 
-        <form id="form-manual" class="linha" style="margin-top: 10px">
-          <input type="text" id="input-codigo" placeholder="Ou digite o código" required />
-          <button type="submit">Enviar</button>
-        </form>
-        <div id="msg-qr" class="msg oculto"></div>
-      </section>
+              <button
+                id="btn-camera"
+                type="button"
+                class="cheio"
+                onclick="abrirCamera()"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                  />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span id="btn-camera-label">Ler QR Code com a câmera</span>
+              </button>
 
-      <section class="bloco">
-        <h2>Meus QR Codes (<span id="total-qrcodes">0</span>)</h2>
-        <ul id="lista-qrcodes"></ul>
-      </section>
-    </main>
+              <div id="leitor"></div>
 
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+              <div class="divider-label">ou entrada manual</div>
+
+              <form id="form-manual" class="linha-manual">
+                <div class="field-group">
+                  <label for="input-codigo" class="field-label"
+                    >Código da embalagem</label
+                  >
+                  <input
+                    type="text"
+                    id="input-codigo"
+                    placeholder="Ex.: 08BF7E6D"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
+                <button type="submit" class="btn-cta-quente">
+                  <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                  Enviar
+                </button>
+              </form>
+              <div id="msg-qr" class="msg oculto" role="status"></div>
+            </section>
+
+            <section id="bloco-notificacoes" class="bloco bloco-premio oculto">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="6" />
+                    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+                  </svg>
+                  Avisos do Sorteio
+                </h2>
+                <span id="total-notificacoes" class="count-pill">0</span>
+              </div>
+              <ul id="lista-notificacoes"></ul>
+            </section>
+          </div>
+
+          <!-- Coluna Secundária -->
+          <div class="app-col">
+            <section class="bloco">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  Notificações Push
+                </h2>
+                <span class="card-tag">Alerta</span>
+              </div>
+
+              <div class="push-status-box">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="16" x2="12" y2="12" />
+                  <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+                <p id="status-push">
+                  Ative as notificações para receber o aviso do sorteio.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="secundario cheio"
+                onclick="ativarNotificacoes()"
+              >
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                Ativar notificações
+              </button>
+            </section>
+
+            <section class="bloco">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+                    />
+                    <line x1="7" y1="7" x2="7.01" y2="7" />
+                  </svg>
+                  Meus QR Codes
+                </h2>
+                <span id="total-qrcodes" class="count-pill">0</span>
+              </div>
+              <ul id="lista-qrcodes"></ul>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="/vendor/html5-qrcode.min.js"></script>
     <script src="/push.js"></script>
     <script src="/app.js"></script>
   </body>

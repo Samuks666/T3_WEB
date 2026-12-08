@@ -8,7 +8,8 @@ const main = async () => {
   const mensagem = process.argv.slice(3).join(" ").trim();
 
   if (!code || !mensagem) {
-    console.log('Uso: node cli.js <CODIGO_QR> "<MENSAGEM>"');
+    console.log('Uso: node manda_msg <CODIGO_QR> "<MENSAGEM>"');
+    console.log(' ou: node cli.js <CODIGO_QR> "<MENSAGEM>"');
     process.exit(1);
   }
 
@@ -18,7 +19,7 @@ const main = async () => {
   }
 
   webpush.setVapidDetails(
-    "mailto:promocao@gitcookies.com",
+    process.env.VAPID_SUBJECT || "mailto:promocao@gitcookies.com",
     process.env.VAPID_PUBLIC,
     process.env.VAPID_PRIVATE,
   );
@@ -46,13 +47,49 @@ const main = async () => {
       return;
     }
 
+    const title = "Promoção GitCookies";
     const payload = JSON.stringify({
-      title: "Promoção GitCookies",
+      title,
       message: mensagem,
       code,
     });
 
-    await webpush.sendNotification(user.subscription, payload);
+    const subscription =
+      typeof user.subscription.toObject === "function"
+        ? user.subscription.toObject()
+        : user.subscription;
+
+    try {
+      await webpush.sendNotification(subscription, payload);
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        await User.updateOne(
+          { _id: user._id },
+          { $unset: { subscription: "" } },
+        );
+        console.error(
+          `[cli] A assinatura push do cliente "${user.username}" expirou (${err.statusCode}) e foi removida. Peça para ele reativar as notificações no app.`,
+        );
+        process.exitCode = 1;
+        return;
+      }
+      throw err;
+    }
+
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $push: {
+          notifications: {
+            title,
+            message: mensagem,
+            code,
+            sentAt: new Date(),
+          },
+        },
+      },
+    );
+
     console.log(`[cli] Notificação enviada para "${user.username}" (QR Code: ${code})`);
   } finally {
     await mongoose.disconnect();

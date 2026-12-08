@@ -1,4 +1,7 @@
 require("dotenv").config();
+const fs = require("node:fs");
+const https = require("node:https");
+const path = require("node:path");
 const express = require("express");
 const { connectDB, User, QRCode } = require("./db");
 
@@ -7,7 +10,12 @@ const port = Number(process.env.PORT || 3000);
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-app.use(express.static("./public"));
+app.use(express.static(path.join(__dirname, "public")));
+app.get("/vendor/html5-qrcode.min.js", (req, res) => {
+  res.sendFile(
+    path.join(__dirname, "node_modules", "html5-qrcode", "html5-qrcode.min.js"),
+  );
+});
 
 // Chave pública VAPID para o cliente assinar notificações push
 app.get("/api/vapid-public-key", (req, res) => {
@@ -82,6 +90,23 @@ app.get("/api/qrcodes/:username", async (req, res) => {
   }
 });
 
+// Lista notificações já enviadas ao cliente (para consulta dentro do app)
+app.get("/api/notifications/:username", async (req, res) => {
+  try {
+    const username = req.params.username.trim();
+    const user = await User.findOne({ username }).select("notifications");
+    const notificacoes = user?.notifications
+      ? [...user.notifications].sort(
+          (a, b) => new Date(b.sentAt) - new Date(a.sentAt),
+        )
+      : [];
+    res.json(notificacoes);
+  } catch (err) {
+    console.error("[servidor] erro ao listar notificações:", err);
+    res.status(500).json({ erro: "Erro ao buscar notificações." });
+  }
+});
+
 // Cadastra um QR Code lido na conta do cliente
 app.post("/api/qrcodes", async (req, res) => {
   try {
@@ -137,9 +162,23 @@ app.post("/api/qrcodes", async (req, res) => {
 
 const start = async () => {
   await connectDB();
-  app.listen(port, () => {
-    console.log(`[servidor] http://localhost:${port}`);
-  });
+
+  const sslKey = process.env.SSL_KEY;
+  const sslCert = process.env.SSL_CERT;
+
+  if (sslKey && sslCert) {
+    const options = {
+      key: fs.readFileSync(sslKey),
+      cert: fs.readFileSync(sslCert),
+    };
+    https.createServer(options, app).listen(port, () => {
+      console.log(`[servidor] https://localhost:${port}`);
+    });
+  } else {
+    app.listen(port, () => {
+      console.log(`[servidor] http://localhost:${port}`);
+    });
+  }
 };
 
 start().catch((err) => {

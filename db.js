@@ -13,6 +13,14 @@ const userSchema = new mongoose.Schema(
         auth: String,
       },
     },
+    notifications: [
+      {
+        title: String,
+        message: String,
+        code: String,
+        sentAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true },
 );

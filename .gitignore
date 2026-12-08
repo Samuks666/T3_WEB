@@ -4,6 +4,7 @@ node_modules/
 # Variáveis de ambiente e logs
 .env
 .env.*
+!.env.example
 *.log
 npm-debug.log*
 

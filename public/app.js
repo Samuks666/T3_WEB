@@ -4,6 +4,7 @@ let usuarioAtual = null;
 let swRegistration = null;
 let html5QrCode = null;
 let cameraAberta = false;
+let processandoLeitura = false;
 let deferredPrompt = null;
 
 function mostrarMsg(id, texto, tipo) {
@@ -39,6 +40,7 @@ async function entrar(username) {
     mostrarMsg("msg-qr", "", "");
 
     await carregarQRCodes();
+    await carregarNotificacoes();
 
     if (swRegistration) {
       try {
@@ -61,6 +63,10 @@ async function sair() {
   document.getElementById("tela-app").classList.add("oculto");
   document.getElementById("tela-login").classList.remove("oculto");
   document.getElementById("input-username").value = "";
+  document.getElementById("bloco-notificacoes").classList.add("oculto");
+  document.getElementById("lista-notificacoes").innerHTML = "";
+  document.getElementById("status-push").textContent =
+    "Ative as notificações para receber o aviso do sorteio.";
 }
 
 // ---------- Notificações Push ----------
@@ -81,9 +87,32 @@ async function ativarNotificacoes() {
 
 // ---------- Leitura e Cadastro de QR Codes ----------
 
+function atualizarBotaoCamera(aberta) {
+  const btn = document.getElementById("btn-camera");
+  const label = document.getElementById("btn-camera-label");
+  const texto = aberta ? "Fechar câmera" : "Ler QR Code com a câmera";
+  if (label) {
+    label.textContent = texto;
+  } else if (btn) {
+    btn.textContent = texto;
+  }
+  if (btn) {
+    btn.classList.toggle("btn-camera-ativa", aberta);
+  }
+}
+
 async function abrirCamera() {
   if (cameraAberta) {
     await fecharCamera();
+    return;
+  }
+
+  if (!window.isSecureContext) {
+    mostrarMsg(
+      "msg-qr",
+      "A câmera exige HTTPS (ou localhost). Abra o app por um link HTTPS.",
+      "erro",
+    );
     return;
   }
 
@@ -93,12 +122,19 @@ async function abrirCamera() {
   }
 
   mostrarMsg("msg-qr", "", "");
+  processandoLeitura = false;
   html5QrCode = new Html5Qrcode("leitor");
   const config = { fps: 10, qrbox: 220 };
 
   const onScanSuccess = async (decodedText) => {
-    await fecharCamera();
-    await enviarQRCode(decodedText);
+    if (processandoLeitura) return;
+    processandoLeitura = true;
+    try {
+      await fecharCamera();
+      await enviarQRCode(decodedText);
+    } finally {
+      processandoLeitura = false;
+    }
   };
 
   try {
@@ -108,18 +144,20 @@ async function abrirCamera() {
       onScanSuccess,
     );
     cameraAberta = true;
-    document.getElementById("btn-camera").textContent = "Fechar câmera";
+    atualizarBotaoCamera(true);
   } catch {
     try {
       const cameras = await Html5Qrcode.getCameras();
       if (!cameras.length) {
+        html5QrCode = null;
         mostrarMsg("msg-qr", "Nenhuma câmera encontrada.", "erro");
         return;
       }
       await html5QrCode.start(cameras[0].id, config, onScanSuccess);
       cameraAberta = true;
-      document.getElementById("btn-camera").textContent = "Fechar câmera";
+      atualizarBotaoCamera(true);
     } catch (err) {
+      html5QrCode = null;
       mostrarMsg(
         "msg-qr",
         `Erro ao abrir câmera: ${err.message || err}`,
@@ -139,8 +177,7 @@ async function fecharCamera() {
     }
   }
   cameraAberta = false;
-  document.getElementById("btn-camera").textContent =
-    "Ler QR Code com a câmera";
+  atualizarBotaoCamera(false);
 }
 
 async function enviarQRCode(code) {
@@ -180,21 +217,86 @@ async function carregarQRCodes() {
 
     if (codigos.length === 0) {
       const li = document.createElement("li");
-      li.textContent = "Nenhum QR Code cadastrado ainda.";
+      li.className = "empty-state";
+      li.innerHTML = `
+        <svg class="icon icon--lg" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+          <line x1="14" y1="14" x2="21" y2="21" />
+        </svg>
+        <p>Nenhum QR Code cadastrado ainda. Leia o código de uma embalagem para começar.</p>
+      `;
       lista.appendChild(li);
       return;
     }
 
-    codigos.forEach((item) => {
+    codigos.forEach((item, index) => {
       const li = document.createElement("li");
-      const data = item.claimedAt
-        ? new Date(item.claimedAt).toLocaleString("pt-BR")
-        : "";
-      li.textContent = data ? `${item.code} — ${data}` : item.code;
+      li.className = "qr-item";
+      li.style.animationDelay = `${Math.min(index, 8) * 120}ms`;
+
+      const codeSpan = document.createElement("span");
+      codeSpan.className = "qr-code-value";
+      codeSpan.textContent = item.code;
+      li.appendChild(codeSpan);
+
+      if (item.claimedAt) {
+        const dateSpan = document.createElement("span");
+        dateSpan.className = "qr-code-date";
+        dateSpan.textContent = new Date(item.claimedAt).toLocaleString("pt-BR");
+        li.appendChild(dateSpan);
+      }
+
       lista.appendChild(li);
     });
   } catch (err) {
     console.error("Erro ao carregar QR Codes:", err);
+  }
+}
+
+async function carregarNotificacoes() {
+  if (!usuarioAtual) return;
+
+  try {
+    const res = await fetch(
+      `/api/notifications/${encodeURIComponent(usuarioAtual)}`,
+    );
+    if (!res.ok) return;
+    const notificacoes = await res.json();
+
+    const bloco = document.getElementById("bloco-notificacoes");
+    const lista = document.getElementById("lista-notificacoes");
+    document.getElementById("total-notificacoes").textContent =
+      notificacoes.length;
+    lista.innerHTML = "";
+
+    if (!notificacoes.length) {
+      bloco.classList.add("oculto");
+      return;
+    }
+
+    bloco.classList.remove("oculto");
+    notificacoes.forEach((item, index) => {
+      const li = document.createElement("li");
+      li.style.animationDelay = `${Math.min(index, 8) * 120}ms`;
+      const msgEl = document.createElement("div");
+      msgEl.textContent = item.message;
+      li.appendChild(msgEl);
+
+      const meta = document.createElement("small");
+      const data = item.sentAt
+        ? new Date(item.sentAt).toLocaleString("pt-BR")
+        : "";
+      meta.textContent = [item.code ? `QR Code: ${item.code}` : "", data]
+        .filter(Boolean)
+        .join(" — ");
+      li.appendChild(meta);
+
+      lista.appendChild(li);
+    });
+  } catch (err) {
+    console.error("Erro ao carregar notificações:", err);
   }
 }
 
@@ -221,6 +323,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       await navigator.serviceWorker.register("./service-worker.js");
       swRegistration = await navigator.serviceWorker.ready;
+      navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "PUSH_RECEIVED") {
+          carregarNotificacoes();
+        }
+      });
     } catch (err) {
       console.error("Erro ao registrar Service Worker:", err);
     }

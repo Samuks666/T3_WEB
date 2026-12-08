@@ -4,8 +4,8 @@
   "description": "Cadastre QR Codes das embalagens GitCookies e concorra a prêmios.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fff8f0",
-  "theme_color": "#d97706",
+  "background_color": "#0F0F0F",
+  "theme_color": "#0F0F0F",
   "icons": [
     {
       "src": "/icon-192.png",

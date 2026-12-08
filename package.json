@@ -4,7 +4,10 @@
   "description": "",
   "main": "cli.js",
   "scripts": {
-  	"start": "node server.js",
+    "start": "node server.js",
+    "manda_msg": "node manda_msg.js",
+    "qrcodes": "node qrcodes.js",
+    "vapid": "npx web-push generate-vapid-keys",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -12,6 +15,7 @@
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "html5-qrcode": "^2.3.9",
     "mongodb": "^7.9.1",
     "mongoose": "^9.13.1",
     "qrcode": "^1.5.4",

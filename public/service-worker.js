@@ -1,11 +1,70 @@
-self.addEventListener("install", () => {
+const CACHE_NAME = "gitcookies-v2";
+const STATIC_ASSETS = [
+  "/",
+  "/index.html",
+  "/styles.css",
+  "/app.js",
+  "/push.js",
+  "/manifest.json",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/vendor/html5-qrcode.min.js",
+];
+
+self.addEventListener("install", (event) => {
   console.log("Service Worker: install");
-  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(STATIC_ASSETS))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
   console.log("Service Worker: activate");
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => clients.claim()),
+  );
+});
+
+// Network-first para recursos estáticos com fallback para cache offline (ignora /api/)
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(request, clone))
+            .catch(() => {});
+        }
+        return response;
+      })
+      .catch(() =>
+        caches
+          .match(request)
+          .then((cached) => cached || caches.match("/index.html")),
+      ),
+  );
 });
 
 // Para exibir a notificação
@@ -26,12 +85,21 @@ self.addEventListener("push", (event) => {
     data.message || data.body || "Você recebeu uma nova mensagem!";
 
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: message,
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
-      data,
-    }),
+    Promise.all([
+      self.registration.showNotification(title, {
+        body: message,
+        icon: "/icon-192.png",
+        badge: "/icon-192.png",
+        data,
+      }),
+      clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((abas) => {
+          abas.forEach((aba) =>
+            aba.postMessage({ type: "PUSH_RECEIVED", data }),
+          );
+        }),
+    ]),
   );
 });
 
@@ -43,7 +111,13 @@ self.addEventListener("notificationclick", (event) => {
     clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((abas) => {
-        if (abas.length > 0) return abas[0].focus();
+        if (abas.length > 0) {
+          abas[0].postMessage({
+            type: "PUSH_RECEIVED",
+            data: event.notification.data,
+          });
+          return abas[0].focus();
+        }
         return clients.openWindow("/");
       }),
   );

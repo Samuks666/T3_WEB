@@ -34,8 +34,27 @@ async function cadastraPushServidor(username, subscription) {
   }
 }
 
+function chavesIguais(chaveA, chaveB) {
+  if (!chaveA || !chaveB) return false;
+  const a = new Uint8Array(chaveA);
+  const b = new Uint8Array(chaveB);
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 // Ativar uso de notificações
 async function usaPush(username, registration, silencioso = false) {
+  if (!window.isSecureContext) {
+    return {
+      ok: false,
+      mensagem:
+        "Notificações push exigem HTTPS (ou localhost). Abra o app por um link HTTPS.",
+    };
+  }
+
   if (
     !("serviceWorker" in navigator) ||
     !("PushManager" in window) ||
@@ -62,15 +81,37 @@ async function usaPush(username, registration, silencioso = false) {
     return { ok: false, mensagem: "Permissão de notificações negada." };
   }
 
+  const publicKey = await obterChavePublica();
+  const applicationServerKey = urlBase64ToUint8Array(publicKey);
+
   let subscription = await registration.pushManager.getSubscription();
+
+  // Se a chave VAPID do servidor mudou, remove a assinatura antiga e cria uma nova
+  if (
+    subscription &&
+    subscription.options &&
+    subscription.options.applicationServerKey &&
+    !chavesIguais(
+      subscription.options.applicationServerKey,
+      applicationServerKey,
+    )
+  ) {
+    await subscription.unsubscribe();
+    subscription = null;
+  }
+
   if (!subscription) {
-    const publicKey = await obterChavePublica();
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
+      applicationServerKey,
     });
   }
 
-  await cadastraPushServidor(username, subscription);
+  const payloadSubscription =
+    typeof subscription.toJSON === "function"
+      ? subscription.toJSON()
+      : subscription;
+
+  await cadastraPushServidor(username, payloadSubscription);
   return { ok: true, mensagem: "Notificações ativadas para este dispositivo!" };
 }
