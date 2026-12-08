@@ -1,6 +1,7 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 
+// usuarios guarda nome, subscription e notificações 
 const userSchema = new mongoose.Schema(
   {
     username: { type: String, required: true, unique: true, trim: true },
@@ -25,11 +26,12 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// qrcodes guarda o código, o dono e a data do resgate
 const qrCodeSchema = new mongoose.Schema(
   {
     code: { type: String, required: true, unique: true },
-    owner: { type: String, default: null }, // username de quem cadastrou; null = livre
-    claimedAt: { type: Date, default: null },
+    owner: { type: String, default: null },     // username de quem cadastrou; null = livre
+    claimedAt: { type: Date, default: null },   // data de resgate
   },
   { timestamps: true },
 );

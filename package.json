@@ -5,7 +5,7 @@
   "main": "cli.js",
   "scripts": {
     "start": "node server.js",
-    "manda_msg": "node manda_msg.js",
+    "cli": "node cli.js",
     "qrcodes": "node qrcodes.js",
     "vapid": "npx web-push generate-vapid-keys",
     "test": "echo \"Error: no test specified\" && exit 1"

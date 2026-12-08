@@ -11,13 +11,15 @@ const port = Number(process.env.PORT || 3000);
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
+
+// Serve localmente a biblioteca html5-qrcode
 app.get("/vendor/html5-qrcode.min.js", (req, res) => {
   res.sendFile(
     path.join(__dirname, "node_modules", "html5-qrcode", "html5-qrcode.min.js"),
   );
 });
 
-// Chave pública VAPID para o cliente assinar notificações push
+// Envia a chave pública VAPID do servidor para o navegador criar a assinatura push
 app.get("/api/vapid-public-key", (req, res) => {
   if (!process.env.VAPID_PUBLIC) {
     return res
@@ -27,7 +29,7 @@ app.get("/api/vapid-public-key", (req, res) => {
   res.json({ publicKey: process.env.VAPID_PUBLIC });
 });
 
-// Identificação simples do cliente (cria a conta se ainda não existir)
+// Identifica o usuário pelo nome, se não existir cria 
 app.post("/api/login", async (req, res) => {
   try {
     const username = (req.body.username || "").trim();
@@ -51,7 +53,7 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
-// Salva os dados de assinatura push do dispositivo do cliente
+// Recebe e salva o objeto subscription do dispositivo do cliente para envio de push
 app.post("/api/subscribe", async (req, res) => {
   try {
     const username = (req.body.username || "").trim();
@@ -76,7 +78,7 @@ app.post("/api/subscribe", async (req, res) => {
   }
 });
 
-// Lista os QR Codes cadastrados por um cliente
+// Retorna todos os QR Codes cadastrados do usuário
 app.get("/api/qrcodes/:username", async (req, res) => {
   try {
     const username = req.params.username.trim();
@@ -90,15 +92,15 @@ app.get("/api/qrcodes/:username", async (req, res) => {
   }
 });
 
-// Lista notificações já enviadas ao cliente (para consulta dentro do app)
+// Retorna o histórico de notificações já enviadas ao usuário 
 app.get("/api/notifications/:username", async (req, res) => {
   try {
     const username = req.params.username.trim();
     const user = await User.findOne({ username }).select("notifications");
     const notificacoes = user?.notifications
       ? [...user.notifications].sort(
-          (a, b) => new Date(b.sentAt) - new Date(a.sentAt),
-        )
+        (a, b) => new Date(b.sentAt) - new Date(a.sentAt),
+      )
       : [];
     res.json(notificacoes);
   } catch (err) {
@@ -107,7 +109,7 @@ app.get("/api/notifications/:username", async (req, res) => {
   }
 });
 
-// Cadastra um QR Code lido na conta do cliente
+// Associa um QR Code lido ou digitado ao usuário 
 app.post("/api/qrcodes", async (req, res) => {
   try {
     const username = (req.body.username || "").trim();
@@ -160,6 +162,7 @@ app.post("/api/qrcodes", async (req, res) => {
   }
 });
 
+// conexão com o banco e inicia servidor na porta 3000
 const start = async () => {
   await connectDB();
 

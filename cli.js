@@ -3,30 +3,35 @@ const mongoose = require("mongoose");
 const webpush = require("web-push");
 const { connectDB, User, QRCode } = require("./db");
 
+// encontra o dono do qrcode sorteado e envia a notificação push
 const main = async () => {
   const code = (process.argv[2] || "").trim();
   const mensagem = process.argv.slice(3).join(" ").trim();
 
+  // Mostra como usar o comando caso falte o código ou a mensagem
   if (!code || !mensagem) {
-    console.log('Uso: node manda_msg <CODIGO_QR> "<MENSAGEM>"');
-    console.log(' ou: node cli.js <CODIGO_QR> "<MENSAGEM>"');
+    console.log('Uso: node cli.js <CODIGO_QR> "<MENSAGEM>"');
     process.exit(1);
   }
 
+  // Garante que as chaves VAPID estejam configuradas no .env antes de enviar o push
   if (!process.env.VAPID_PUBLIC || !process.env.VAPID_PRIVATE) {
     console.error("[cli] VAPID_PUBLIC e VAPID_PRIVATE devem estar definidas no .env");
     process.exit(1);
   }
 
+  // confgiura as cahves (VAPID) na biblioteca web-push
   webpush.setVapidDetails(
     process.env.VAPID_SUBJECT || "mailto:promocao@gitcookies.com",
     process.env.VAPID_PUBLIC,
     process.env.VAPID_PRIVATE,
   );
 
+  // Conecta no MongoDB
   await connectDB();
 
   try {
+    // verifica se existe e já foi cadastrado por algum cliente
     const qr = await QRCode.findOne({ code });
     if (!qr) {
       console.error(`[cli] QR Code "${code}" não encontrado.`);
@@ -40,6 +45,7 @@ const main = async () => {
       return;
     }
 
+    // busca quem resgatou o qrcode e confere se tem assinatura push registrada
     const user = await User.findOne({ username: qr.owner });
     if (!user || !user.subscription || !user.subscription.endpoint) {
       console.error(`[cli] Cliente "${qr.owner}" não possui notificações push cadastradas.`);
@@ -47,6 +53,7 @@ const main = async () => {
       return;
     }
 
+    // monta payload 
     const title = "Promoção GitCookies";
     const payload = JSON.stringify({
       title,
@@ -54,11 +61,13 @@ const main = async () => {
       code,
     });
 
+    // converte os dados do mongoose para js puro
     const subscription =
       typeof user.subscription.toObject === "function"
         ? user.subscription.toObject()
         : user.subscription;
 
+    // envia a notificação push
     try {
       await webpush.sendNotification(subscription, payload);
     } catch (err) {
@@ -76,6 +85,7 @@ const main = async () => {
       throw err;
     }
 
+    // registra a notificação no histórico do cliente
     await User.updateOne(
       { _id: user._id },
       {

@@ -7,14 +7,14 @@ let cameraAberta = false;
 let processandoLeitura = false;
 let deferredPrompt = null;
 
+// mostrar ou ocultar as msg (div msg-login e msg-qr)
 function mostrarMsg(id, texto, tipo) {
   const el = document.getElementById(id);
   el.textContent = texto;
   el.className = texto ? `msg ${tipo}` : "msg oculto";
 }
 
-// ---------- Conta ----------
-
+// Faz login (ou cria a conta) e salva o usuário no localStorage
 async function entrar(username) {
   mostrarMsg("msg-login", "", "");
 
@@ -39,10 +39,10 @@ async function entrar(username) {
     document.getElementById("tela-app").classList.remove("oculto");
     mostrarMsg("msg-qr", "", "");
 
-    await carregarQRCodes();
-    await carregarNotificacoes();
+    await carregarQRCodes(); // mostra os qrcodes do usuário 
+    await carregarNotificacoes(); // mostra as notificações do usuário
 
-    if (swRegistration) {
+    if (swRegistration) { // se o worker está instalado synca as notificações
       try {
         const status = await usaPush(usuarioAtual, swRegistration, true);
         document.getElementById("status-push").textContent = status.mensagem;
@@ -55,11 +55,13 @@ async function entrar(username) {
   }
 }
 
+// encerra a sessão
 async function sair() {
-  await fecharCamera();
+  await fecharCamera(); // fecha camera 
   usuarioAtual = null;
-  localStorage.removeItem(STORAGE_USER);
+  localStorage.removeItem(STORAGE_USER); // remove usuário local 
 
+  // volta para a tela de login 
   document.getElementById("tela-app").classList.add("oculto");
   document.getElementById("tela-login").classList.remove("oculto");
   document.getElementById("input-username").value = "";
@@ -69,8 +71,7 @@ async function sair() {
     "Ative as notificações para receber o aviso do sorteio.";
 }
 
-// ---------- Notificações Push ----------
-
+// garante que o Service Worker está on e ativa as notificações push
 async function ativarNotificacoes() {
   const statusEl = document.getElementById("status-push");
 
@@ -85,8 +86,7 @@ async function ativarNotificacoes() {
   }
 }
 
-// ---------- Leitura e Cadastro de QR Codes ----------
-
+// muda botão da camera "Ler QR Code" e "Fechar câmera"
 function atualizarBotaoCamera(aberta) {
   const btn = document.getElementById("btn-camera");
   const label = document.getElementById("btn-camera-label");
@@ -101,6 +101,7 @@ function atualizarBotaoCamera(aberta) {
   }
 }
 
+// Abre a câmera usando html5-qrcode e lê o código, chama enviarQRCode automaticamente
 async function abrirCamera() {
   if (cameraAberta) {
     await fecharCamera();
@@ -167,6 +168,7 @@ async function abrirCamera() {
   }
 }
 
+// funçaõ de fechar camera 
 async function fecharCamera() {
   if (html5QrCode && cameraAberta) {
     try {
@@ -180,6 +182,7 @@ async function fecharCamera() {
   atualizarBotaoCamera(false);
 }
 
+// Envia o QR Code lido ou digitado para POST /api/qrcodes
 async function enviarQRCode(code) {
   const codigoLimpo = (code || "").trim();
   if (!usuarioAtual || !codigoLimpo) return;
@@ -204,6 +207,7 @@ async function enviarQRCode(code) {
   }
 }
 
+// Consulta GET /api/qrcodes/:username para mostrar os qrcodes 
 async function carregarQRCodes() {
   if (!usuarioAtual) return;
 
@@ -255,6 +259,7 @@ async function carregarQRCodes() {
   }
 }
 
+// Consulta GET /api/notifications/:username e exibe o histórico
 async function carregarNotificacoes() {
   if (!usuarioAtual) return;
 
@@ -300,14 +305,14 @@ async function carregarNotificacoes() {
   }
 }
 
-// ---------- Instalação do PWA ----------
-
+// evento de PWA pode ser instalado e libera o botão "Instalar aplicativo"
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   deferredPrompt = event;
   document.getElementById("btn-instalar").classList.remove("oculto");
 });
 
+// Abre o prompt nativo de instalação do PWA quando o usuário clica no botão "Instalar aplicativo"
 async function instalarApp() {
   if (!deferredPrompt) return;
   deferredPrompt.prompt();
@@ -316,8 +321,7 @@ async function instalarApp() {
   document.getElementById("btn-instalar").classList.add("oculto");
 }
 
-// ---------- Inicialização ----------
-
+// registra o Service Worker, conecta os formulários e restaura o login salvo no localStorage
 document.addEventListener("DOMContentLoaded", async () => {
   if ("serviceWorker" in navigator) {
     try {

@@ -1,3 +1,4 @@
+// Nome do cache atual e lista de arquivos estáticos do PWA salvos para acesso offline
 const CACHE_NAME = "gitcookies-v2";
 const STATIC_ASSETS = [
   "/",
@@ -11,6 +12,7 @@ const STATIC_ASSETS = [
   "/vendor/html5-qrcode.min.js",
 ];
 
+// Dispara na instalação do Service Worker (cache dos arquivos)
 self.addEventListener("install", (event) => {
   console.log("Service Worker: install");
   event.waitUntil(
@@ -21,6 +23,7 @@ self.addEventListener("install", (event) => {
   );
 });
 
+// Dispara após a ativação
 self.addEventListener("activate", (event) => {
   console.log("Service Worker: activate");
   event.waitUntil(
@@ -37,7 +40,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Network-first para recursos estáticos com fallback para cache offline (ignora /api/)
+// Network-first e se tiver offline tenta resolver localmente (necessário para instalar)
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -55,7 +58,7 @@ self.addEventListener("fetch", (event) => {
           caches
             .open(CACHE_NAME)
             .then((cache) => cache.put(request, clone))
-            .catch(() => {});
+            .catch(() => { });
         }
         return response;
       })
@@ -67,7 +70,7 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Para exibir a notificação
+// Dispara quando recebe notificação e exibe a notificação
 self.addEventListener("push", (event) => {
   let data = {};
 
@@ -103,7 +106,7 @@ self.addEventListener("push", (event) => {
   );
 });
 
-// Quando o usuário clicar na notificação
+// Dispara quando o usuário clica na notificação
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 

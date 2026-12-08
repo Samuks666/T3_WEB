@@ -1,3 +1,4 @@
+// Converte a chave pública VAPID de txt para bin 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -10,7 +11,7 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
-// função para obter chave pública
+// Busca a chave pública VAPID do servidor
 async function obterChavePublica() {
   const resposta = await fetch("/api/vapid-public-key");
   const dados = await resposta.json();
@@ -20,7 +21,7 @@ async function obterChavePublica() {
   return dados.publicKey;
 }
 
-//Salvar os dados do usuário (nome e dispositivo) para notificações
+// salva subscription do dispositivo no banco de dados 
 async function cadastraPushServidor(username, subscription) {
   const resposta = await fetch("/api/subscribe", {
     method: "POST",
@@ -34,18 +35,15 @@ async function cadastraPushServidor(username, subscription) {
   }
 }
 
+// comparar chaves VAPID 
 function chavesIguais(chaveA, chaveB) {
   if (!chaveA || !chaveB) return false;
   const a = new Uint8Array(chaveA);
   const b = new Uint8Array(chaveB);
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
+  return a.length === b.length && a.every((byte, i) => byte === b[i]);
 }
 
-// Ativar uso de notificações
+// ativação das notificações web push 
 async function usaPush(username, registration, silencioso = false) {
   if (!window.isSecureContext) {
     return {

@@ -7,10 +7,11 @@ const { connectDB, QRCode } = require("./db");
 
 const PASTA = path.join(__dirname, "qrcodes");
 
+// Gera um código promocional aleatório de 8 caracteres hexadecimais
 const gerarCodigo = () => crypto.randomBytes(4).toString("hex").toUpperCase();
 
 const main = async () => {
-  const quantidade = parseInt(process.argv[2], 10) || 10;
+  const quantidade = parseInt(process.argv[2], 10) || 10; // mantém valor padrão 
 
   fs.mkdirSync(PASTA, { recursive: true });
   await connectDB();
@@ -20,13 +21,13 @@ const main = async () => {
     const code = gerarCodigo();
 
     try {
-      await QRCode.create({ code });
+      await QRCode.create({ code }); // insere qrcode no banco de dados
     } catch (err) {
       if (err.code === 11000) continue; // Qrcode repetido
       throw err;
     }
 
-    await QRImage.toFile(path.join(PASTA, `${code}.png`), code, { width: 400 });
+    await QRImage.toFile(path.join(PASTA, `${code}.png`), code, { width: 400 }); //cria imagem com qrcode 
     console.log(`[qrcode] ${code}`);
     criados++;
   }
